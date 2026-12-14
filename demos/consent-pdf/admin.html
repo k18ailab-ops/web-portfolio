@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理・署名キー発行｜電子同意書システム</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- デモモードバナー -->
+  <div id="adminDemoBanner" class="demo-banner hidden">
+    <div class="demo-banner-inner">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="demo-badge">DEMO MODE</span>
+        <span>発行した署名キーはブラウザ内に保存され、そのまま署名画面で開いて体験できます</span>
+      </div>
+      <div class="demo-controls">
+        <button type="button" id="adminDemoResetBtn" class="btn btn-sm btn-secondary">デモ初期化</button>
+        <a href="./index.html">署名画面へ</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="brand-title">
+        <span class="brand-mark">管</span>
+        <div id="adminBrandTitle">電子同意書 管理・キー発行</div>
+      </div>
+      <nav class="header-nav">
+        <span id="modeBadge" class="status-pill status-mode-demo">デモモード</span>
+        <a href="./index.html" class="nav-link">署名画面</a>
+        <a href="./admin.html" class="nav-link active">管理・キー発行</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container container-wide">
+    <!-- GAS接続時の管理トークン入力バー -->
+    <section id="gasAuthCard" class="card hidden">
+      <div class="card-header" style="margin-bottom:12px;">
+        <h2 class="card-title">GAS管理API 認証トークン</h2>
+        <span class="status-pill status-mode-gas">GAS接続モード</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <input type="password" id="adminTokenInput" class="form-input" style="max-width:340px;" placeholder="Code.gs の ADMIN_TOKEN を入力">
+        <button type="button" id="saveTokenBtn" class="btn btn-primary">認証してデータを読み込む</button>
+      </div>
+      <p class="form-help mt-12" style="margin-bottom:0;">
+        ※ トークンはこのブラウザに保存され、GASの案件一覧取得・新規キー発行・テンプレート保存に使用されます。
+      </p>
+    </section>
+
+    <!-- タブ切替 -->
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="issue" role="tab" aria-selected="true">＋ 新規キー発行</button>
+      <button type="button" class="tab-btn" data-tab="list" role="tab" aria-selected="false">案件一覧・ステータス</button>
+      <button type="button" class="tab-btn" data-tab="templates" role="tab" aria-selected="false">規約テンプレート管理</button>
+    </div>
+
+    <!-- タブ1: 新規キー発行 -->
+    <section id="panel-issue" class="card">
+      <div class="card-header">
+        <h1 class="card-title">案件登録・署名キー発行</h1>
+        <span class="text-muted" style="font-size:0.84rem;">発行後すぐに送付用URLと案内文をコピーできます</span>
+      </div>
+
+      <form id="issueForm">
+        <div class="form-grid form-grid-2">
+          <div class="form-group full">
+            <label for="inputProjectName" class="form-label">案件名 <span class="req-tag">必須</span></label>
+            <input type="text" id="inputProjectName" class="form-input" placeholder="例：コーポレートサイト新規制作（5ページ・スマホ対応）" required>
+          </div>
+
+          <div class="form-group">
+            <label for="inputClientName" class="form-label">発注者（クライアント名）<span class="req-tag">必須</span></label>
+            <input type="text" id="inputClientName" class="form-input" placeholder="例：株式会社〇〇 山田様" required>
+          </div>
+
+          <div class="form-group">
+            <label for="inputCreatorName" class="form-label">制作者名 <span class="req-tag">必須</span></label>
+            <input type="text" id="inputCreatorName" class="form-input" value="ゆーと" required>
+          </div>
+
+          <div class="form-group">
+            <label for="inputAmount" class="form-label">ご契約金額 <span class="req-tag">必須</span></label>
+            <input type="text" id="inputAmount" class="form-input" placeholder="例：110,000円（税込）" required>
+          </div>
+
+          <div class="form-group">
+            <label for="inputDueDate" class="form-label">納期予定 <span class="req-tag">必須</span></label>
+            <input type="text" id="inputDueDate" class="form-input" placeholder="例：2027-02-28 または 着手から3週間" required>
+          </div>
+
+          <div class="form-group full">
+            <label for="selectTemplate" class="form-label">規約テンプレートから読み込む</label>
+            <select id="selectTemplate" class="form-select"></select>
+          </div>
+
+          <div class="form-group full">
+            <label for="inputTerms" class="form-label">規約本文（この案件用に個別編集も可能）<span class="req-tag">必須</span></label>
+            <textarea id="inputTerms" class="form-textarea" rows="9" required></textarea>
+          </div>
+        </div>
+
+        <div class="btn-group mt-16">
+          <button type="submit" id="issueSubmitBtn" class="btn btn-primary">署名キーを発行する</button>
+        </div>
+      </form>
+
+      <!-- 発行直後のURL・案内文コピーボックス -->
+      <div id="issuedResultBox" class="copy-result-box hidden">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <strong style="color:var(--accent);">署名キーを発行しました：<span id="issuedKeyText" class="key-code"></span></strong>
+          <a id="issuedOpenLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-accent">署名画面を開いて確認</a>
+        </div>
+
+        <div style="margin-top:12px;font-size:0.84rem;font-weight:700;">クライアント送付用URL</div>
+        <div id="issuedUrlPreview" class="copy-preview"></div>
+        <button type="button" id="copyIssuedUrlBtn" class="btn btn-sm btn-primary">URLをコピー</button>
+
+        <div style="margin-top:14px;font-size:0.84rem;font-weight:700;">クライアント向け案内メッセージ文面</div>
+        <div id="issuedMessagePreview" class="copy-preview"></div>
+        <button type="button" id="copyIssuedMsgBtn" class="btn btn-sm btn-primary">案内文をまとめてコピー</button>
+      </div>
+    </section>
+
+    <!-- タブ2: 案件一覧・ステータス -->
+    <section id="panel-list" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">発行済み案件一覧</h2>
+        <button type="button" id="refreshListBtn" class="btn btn-sm btn-secondary">最新に更新</button>
+      </div>
+
+      <div class="filter-bar">
+        <div class="btn-group">
+          <button type="button" class="btn btn-sm btn-primary filter-btn" data-filter="all">すべて</button>
+          <button type="button" class="btn btn-sm btn-secondary filter-btn" data-filter="pending">未署名</button>
+          <button type="button" class="btn btn-sm btn-secondary filter-btn" data-filter="signed">署名済み</button>
+        </div>
+        <input type="search" id="searchInput" class="form-input" style="max-width:280px;" placeholder="案件名・発注者・キーで検索">
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>管理キー / 発行日</th>
+              <th>案件名 / 発注者</th>
+              <th>金額 / 納期</th>
+              <th>ステータス</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="agreementsTbody">
+            <tr>
+              <td colspan="5" class="text-center text-muted" style="padding:24px;">読み込み中...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- タブ3: 規約テンプレート管理 -->
+    <section id="panel-templates" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">規約テンプレート編集</h2>
+        <button type="button" id="newTemplateBtn" class="btn btn-sm btn-secondary">＋ 新規テンプレート追加</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editTemplateSelect" class="form-label">編集するテンプレート</label>
+          <select id="editTemplateSelect" class="form-select"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="editTemplateName" class="form-label">テンプレート名</label>
+          <input type="text" id="editTemplateName" class="form-input" placeholder="例：Webサイト制作 標準同意書">
+        </div>
+
+        <div class="form-group">
+          <label for="editTemplateBody" class="form-label">規約本文</label>
+          <textarea id="editTemplateBody" class="form-textarea" rows="12"></textarea>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" id="saveTemplateBtn" class="btn btn-primary">テンプレートを保存する</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./config.js"></script>
+  <script src="./store.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>
