@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>電子同意書・ご署名フォーム</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- デモモードバナー（GAS未接続時のみ表示） -->
+  <div id="demoBanner" class="demo-banner no-print hidden">
+    <div class="demo-banner-inner">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="demo-badge">DEMO MODE</span>
+        <span>GAS未接続でも署名〜A4控えPDFプレビュー/印刷まで体験できます</span>
+      </div>
+      <div class="demo-controls">
+        <select id="demoSampleSelect" aria-label="デモ案件を切り替え"></select>
+        <button type="button" id="demoResetBtn" class="btn btn-sm btn-secondary">デモ初期化</button>
+        <a href="./admin.html">管理・キー発行画面へ</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="site-header no-print">
+    <div class="site-header-inner">
+      <div class="brand-title">
+        <span class="brand-mark">同</span>
+        <div>
+          <div id="headerBrandName">電子同意書システム</div>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <a href="./index.html" class="nav-link active">署名画面</a>
+        <a href="./admin.html" class="nav-link">管理・キー発行</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ローディング状態 -->
+    <section id="loadingSection" class="card text-center no-print">
+      <div style="padding:24px 0;">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="mt-12 text-muted" style="margin-bottom:0;">同意書データを読み込んでいます...</p>
+      </div>
+    </section>
+
+    <!-- エラー表示 -->
+    <section id="errorSection" class="card hidden no-print">
+      <div class="alert alert-danger" id="errorMessage" style="margin-bottom:12px;"></div>
+      <p class="text-muted" style="font-size:0.9rem;margin:0 0 16px;">
+        送付されたURLに誤りがないかご確認いただくか、制作者までお問い合わせください。
+      </p>
+      <div class="btn-group">
+        <a href="./index.html?demo=1" class="btn btn-primary">デモモードで体験する</a>
+        <a href="./admin.html" class="btn btn-secondary">管理・キー発行画面へ</a>
+      </div>
+    </section>
+
+    <!-- 既に署名済み（再送信ガード） -->
+    <section id="alreadySignedSection" class="hidden">
+      <div class="card no-print">
+        <div class="result-hero">
+          <div class="result-icon info">✓</div>
+          <h1 style="margin:0 0 8px;font-size:1.3rem;">この同意書はすでに署名済みです</h1>
+          <p class="text-muted" style="margin:0;font-size:0.92rem;">
+            二重送信防止のため、同一キーからの再署名は受け付けておりません。
+          </p>
+        </div>
+        <div class="meta-grid" id="alreadySignedMeta"></div>
+        <div class="btn-group mt-16" style="justify-content:center;">
+          <button type="button" id="alreadyPrintBtn" class="btn btn-primary">A4控えを印刷 / PDF保存</button>
+          <button type="button" id="alreadyDownloadBtn" class="btn btn-secondary">控えHTMLをダウンロード</button>
+          <a id="alreadyPdfLink" href="#" target="_blank" rel="noopener" class="btn btn-accent hidden">GoogleドライブのPDFを開く</a>
+        </div>
+      </div>
+      <div class="a4-preview-wrap" id="alreadyA4Wrap"></div>
+    </section>
+
+    <!-- メイン署名フォーム -->
+    <form id="consentForm" class="hidden no-print" novalidate>
+      <!-- STEP 1: 案件・お見積り概要 -->
+      <section class="card">
+        <div class="card-header">
+          <h1 class="card-title">ご契約・お見積り内容の確認</h1>
+          <span class="step-badge">STEP 1 / 3</span>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item full">
+            <div class="meta-label">案件名</div>
+            <div class="meta-value" id="viewProjectName">-</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">発注者（クライアント）</div>
+            <div class="meta-value" id="viewClientName">-</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">制作者</div>
+            <div class="meta-value" id="viewCreatorName">-</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">ご契約金額</div>
+            <div class="meta-value price" id="viewAmount">-</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">納期予定</div>
+            <div class="meta-value" id="viewDueDate">-</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">管理キー</div>
+            <div class="meta-value"><span class="key-code" id="viewKey">-</span></div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">発行日</div>
+            <div class="meta-value" id="viewCreatedAt">-</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: 利用規約・同意チェック -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">利用規約・合意事項</h2>
+          <span class="step-badge">STEP 2 / 3</span>
+        </div>
+        <div id="viewTerms" class="terms-box" tabindex="0" aria-label="利用規約本文"></div>
+        <p class="terms-hint">※ 内容を最後までご確認のうえ、以下のチェック項目にチェックを入れてください。</p>
+
+        <div class="agree-list mt-16">
+          <label class="agree-item">
+            <input type="checkbox" id="agreeContent" required>
+            <span>上記の案件内容・金額・納期および利用規約の内容を確認し、同意します。</span>
+          </label>
+          <label class="agree-item">
+            <input type="checkbox" id="agreeElectronic" required>
+            <span>電子署名およびタイムスタンプの記録が、書面による合意と同等の効力を持つことに同意します。</span>
+          </label>
+        </div>
+        <div id="agreeError" class="field-error mt-12 hidden"></div>
+      </section>
+
+      <!-- STEP 3: ご署名・控え送付先入力 -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">ご署名・控えPDFの送付先</h2>
+          <span class="step-badge">STEP 3 / 3</span>
+        </div>
+
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label for="signerName" class="form-label">
+              ご署名者氏名（漢字・フルネーム）<span class="req-tag">必須</span>
+            </label>
+            <input type="text" id="signerName" class="form-input" placeholder="例：山田 太郎" autocomplete="name" required>
+            <div id="signerNameError" class="field-error hidden"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="signDate" class="form-label">
+              署名日 <span class="opt-tag">自動入力</span>
+            </label>
+            <input type="text" id="signDate" class="form-input" readonly>
+          </div>
+
+          <div class="form-group full">
+            <label for="signerEmail" class="form-label">
+              控えPDF送付先メールアドレス <span class="req-tag">必須</span>
+            </label>
+            <input type="email" id="signerEmail" class="form-input" placeholder="例：yamada@example.com" autocomplete="email" required>
+            <span class="form-help">署名完了後、A4形式の同意書控えPDFをこちらのメールアドレスへ自動送付します。</span>
+            <div id="signerEmailError" class="field-error hidden"></div>
+          </div>
+        </div>
+
+        <div class="form-group mt-16">
+          <label class="form-label">
+            電子サイン <span class="req-tag">必須</span>
+          </label>
+
+          <div class="signature-tabs" role="tablist">
+            <button type="button" class="tab-btn active" id="tabDraw" role="tab" aria-selected="true">手書きサイン（指・マウス）</button>
+            <button type="button" class="tab-btn" id="tabText" role="tab" aria-selected="false">文字からサイン作成</button>
+          </div>
+
+          <div id="textSignPanel" class="text-sign-row hidden">
+            <input type="text" id="textSignInput" class="form-input" placeholder="署名欄に描画する氏名を入力（例：山田 太郎）">
+            <button type="button" id="applyTextSignBtn" class="btn btn-secondary">サイン枠に反映</button>
+          </div>
+
+          <div id="signaturePadWrap" class="signature-pad-wrap">
+            <canvas id="signatureCanvas"></canvas>
+            <div class="signature-placeholder">ここに指またはマウスでご署名ください</div>
+          </div>
+
+          <div class="signature-toolbar">
+            <div class="ink-options">
+              <span>インク色：</span>
+              <button type="button" class="ink-dot active" data-color="#111827" style="background:#111827;" aria-label="黒"></button>
+              <button type="button" class="ink-dot" data-color="#1e3a8a" style="background:#1e3a8a;" aria-label="濃紺"></button>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="undoSignBtn" class="btn btn-sm btn-secondary">1画戻す</button>
+              <button type="button" id="clearSignBtn" class="btn btn-sm btn-danger-outline">クリア</button>
+            </div>
+          </div>
+          <div id="signatureError" class="field-error hidden"></div>
+        </div>
+
+        <div class="mt-16">
+          <button type="submit" id="openConfirmBtn" class="btn btn-primary btn-lg">
+            入力内容を確認して署名へ進む
+          </button>
+        </div>
+      </section>
+    </form>
+
+    <!-- 完了画面（＋A4プレビュー） -->
+    <section id="completeSection" class="hidden">
+      <div class="card no-print">
+        <div class="result-hero">
+          <div class="result-icon success">✓</div>
+          <h1 style="margin:0 0 8px;font-size:1.35rem;">電子同意書の署名が完了しました</h1>
+          <p id="completeDescription" class="text-muted" style="margin:0;font-size:0.94rem;"></p>
+        </div>
+
+        <div id="completeDemoNotice" class="alert alert-info hidden">
+          <strong>デモモードで完了しました：</strong>GAS未接続のためメール送信はスキップされました。下のA4控えプレビューから「印刷 / PDF保存」または「控えHTMLダウンロード」をお試しいただけます。
+        </div>
+
+        <div class="btn-group" style="justify-content:center;">
+          <button type="button" id="completePrintBtn" class="btn btn-primary">A4 PDFとして印刷 / 保存</button>
+          <button type="button" id="completeDownloadBtn" class="btn btn-secondary">控えHTMLをダウンロード</button>
+          <a id="completePdfLink" href="#" target="_blank" rel="noopener" class="btn btn-accent hidden">Googleドライブの控えPDFを開く</a>
+        </div>
+      </div>
+
+      <!-- A4 1ページ 控えプレビュー -->
+      <div class="a4-preview-wrap" id="completeA4Wrap"></div>
+    </section>
+  </main>
+
+  <!-- 確認モーダル -->
+  <div id="confirmModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-dialog">
+      <h2 id="confirmModalTitle" class="modal-title">署名内容の最終確認</h2>
+      <p class="text-muted" style="margin:0 0 8px;font-size:0.88rem;">
+        以下の内容で同意書を確定します。確定後は変更・再送信ができませんのでご確認ください。
+      </p>
+
+      <table class="confirm-table">
+        <tbody>
+          <tr>
+            <th>案件名</th>
+            <td id="confirmProjectName">-</td>
+          </tr>
+          <tr>
+            <th>ご契約金額</th>
+            <td id="confirmAmount">-</td>
+          </tr>
+          <tr>
+            <th>ご署名者氏名</th>
+            <td id="confirmSignerName">-</td>
+          </tr>
+          <tr>
+            <th>控え送付先メール</th>
+            <td id="confirmSignerEmail">-</td>
+          </tr>
+          <tr>
+            <th>署名日</th>
+            <td id="confirmSignDate">-</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="font-size:0.84rem;font-weight:700;color:var(--text-muted);margin-bottom:6px;">電子サインプレビュー</div>
+      <div class="signature-preview-box">
+        <img id="confirmSignatureImg" alt="電子サインプレビュー">
+      </div>
+
+      <div id="submitErrorBox" class="alert alert-danger mt-12 hidden"></div>
+
+      <div class="btn-group mt-16" style="justify-content:flex-end;">
+        <button type="button" id="cancelConfirmBtn" class="btn btn-secondary">戻って修正する</button>
+        <button type="button" id="finalSubmitBtn" class="btn btn-primary">同意して署名を確定する</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./store.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
