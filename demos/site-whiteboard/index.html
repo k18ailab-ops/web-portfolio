@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>現場工程ホワイトボードDX｜スマホ予定入力 × 磁石札配置 × Excel出力</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- ExcelJS: 書式・色・罫線付き .xlsx をブラウザ単体で生成 -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+</head>
+<body>
+  <!-- ========== ヘッダー ========== -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">📋</span>
+        <div>
+          <h1 class="brand-title">現場工程ホワイトボードDX</h1>
+          <div class="brand-sub">スマホ現場入力 × 磁石札配置 × Excel工程表</div>
+        </div>
+      </div>
+      <span id="syncStatusBadge" class="sync-badge demo" title="現在のデータ保存・同期モード">
+        <span class="dot"></span>
+        <span id="syncStatusText">デモモード（ブラウザ保存）</span>
+      </span>
+    </div>
+
+    <div class="header-center">
+      <div class="mode-switcher" role="tablist" aria-label="表示モード切替">
+        <button id="btnModePC" class="mode-btn active" role="tab" aria-selected="true" data-mode="pc">
+          🖥️ PCホワイトボード管理
+        </button>
+        <button id="btnModeMobile" class="mode-btn" role="tab" aria-selected="false" data-mode="mobile">
+          📱 スマホ入力プレビュー
+        </button>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button id="btnExportExcel" class="btn btn-excel" title="工程データ一覧と月間工程表の2シート入りExcelをダウンロード">
+        📊 Excel出力 (.xlsx)
+      </button>
+      <button id="btnOpenGasModal" class="btn btn-outline" title="Googleスプレッドシート（GAS）リアルタイム同期設定">
+        ☁️ GAS連携
+      </button>
+      <button id="btnSyncNow" class="btn btn-outline hidden" title="スプレッドシートから最新データを再取得">
+        🔄 同期
+      </button>
+      <button id="btnResetDemo" class="btn btn-ghost" title="架空のサンプルデータを初期状態に戻す">
+        ↺ デモリセット
+      </button>
+    </div>
+  </header>
+
+  <!-- ========== メイン領域 ========== -->
+  <main class="app-main">
+    <!-- ==================== PC管理ビュー ==================== -->
+    <section id="pcView" class="view-section active">
+      <!-- KPIサマリーバー -->
+      <div class="kpi-bar">
+        <div class="kpi-card">
+          <div class="kpi-label">表示月の現場件数</div>
+          <div class="kpi-value"><span id="kpiProjectCount">0</span><small>件</small></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">表示月の受注金額合計</div>
+          <div class="kpi-value"><span id="kpiTotalAmount">¥0</span></div>
+        </div>
+        <div class="kpi-card kpi-clickable" id="kpiConflictCard" title="クリックで重複セルをハイライト確認">
+          <div class="kpi-label">ダブルブッキング警告</div>
+          <div class="kpi-value" id="kpiConflictValueWrap">
+            <span id="kpiConflictCount">0</span><small>件</small>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">人員不足の日程セル</div>
+          <div class="kpi-value"><span id="kpiShortageCount">0</span><small>箇所</small></div>
+        </div>
+      </div>
+
+      <!-- PCサブナビゲーション -->
+      <div class="pc-toolbar">
+        <div class="sub-tabs" role="tablist">
+          <button id="tabBoard" class="sub-tab active" data-subtab="board">
+            🧲 月間ホワイトボード工程表
+          </button>
+          <button id="tabList" class="sub-tab" data-subtab="list">
+            📑 工程データ一覧（受注金額・協力業者）
+          </button>
+        </div>
+
+        <div class="pc-toolbar-actions">
+          <div class="month-nav">
+            <button id="btnPrevMonth" class="btn btn-icon" title="前月">◀</button>
+            <span id="currentMonthLabel" class="month-label">2026年12月</span>
+            <button id="btnNextMonth" class="btn btn-icon" title="翌月">▶</button>
+            <button id="btnThisMonth" class="btn btn-ghost btn-sm">今月</button>
+          </div>
+          <button id="btnManageResources" class="btn btn-outline btn-sm">
+            🧲 磁石札マスタ
+          </button>
+          <button id="btnAddProjectPC" class="btn btn-primary btn-sm">
+            ＋ 新規現場登録
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== サブタブ1：月間ホワイトボード ===== -->
+      <div id="subtabBoard" class="subtab-panel active">
+        <!-- ダブルブッキング警告バナー（発生時のみ表示） -->
+        <div id="conflictBanner" class="conflict-banner hidden" role="alert">
+          <div class="conflict-banner-title">⚠️ ダブルブッキングを検知しました</div>
+          <div id="conflictBannerList" class="conflict-banner-list"></div>
+        </div>
+
+        <!-- 磁石札パレット（ホワイトボードのマグネットトレイ） -->
+        <div class="magnet-dock">
+          <div class="magnet-dock-header">
+            <div class="magnet-dock-title">
+              <strong>🧲 磁石札トレイ</strong>
+              <span class="hint-text">トレイからD&amp;D・盤面上の札も別セルへD&amp;D移動OK ／ クリック選択で連続スタンプ配置</span>
+            </div>
+            <div class="magnet-dock-right">
+              <span id="stampModeBadge" class="stamp-badge hidden">
+                スタンプ中：<strong id="stampTargetName"></strong>
+                <button id="btnCancelStamp" class="stamp-cancel" title="選択解除">×</button>
+              </span>
+              <div class="span-toggle" role="group" aria-label="表示期間切替">
+                <button type="button" id="btnSpan1M" class="span-btn active" data-span="1m">1ヶ月</button>
+                <button type="button" id="btnSpanCross" class="span-btn" data-span="cross" title="表示月＋翌月15日まで連続表示">月またぎ(+15日)</button>
+              </div>
+              <select id="boardStatusFilter" class="select-sm" aria-label="ステータス絞り込み">
+                <option value="all">ステータス：すべて</option>
+                <option value="予定">予定のみ</option>
+                <option value="確定">確定のみ</option>
+                <option value="完了">完了のみ</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 日別 空き人員・空き車両バー -->
+          <div class="avail-bar">
+            <div class="avail-left">
+              <span class="avail-title">🔍 空き確認日</span>
+              <input type="date" id="availDateInput" class="avail-date-input" title="日付ヘッダーをクリックしても切り替えられます" />
+              <span id="availSummaryText" class="avail-summary">空き：人員 0名 / 車両 0台</span>
+            </div>
+            <div class="avail-right">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkOnlyAvailable" />
+                未配置（空き）の札だけ表示
+              </label>
+              <span class="avail-hint">※日付ヘッダーをクリックするとその日の空きに切り替わります</span>
+            </div>
+          </div>
+
+          <div class="magnet-groups">
+            <div class="magnet-group">
+              <span class="magnet-group-label staff-label">自社社員</span>
+              <div id="paletteStaff" class="magnet-list"></div>
+            </div>
+            <div class="magnet-group">
+              <span class="magnet-group-label partner-label">協力スタッフ</span>
+              <div id="palettePartner" class="magnet-list"></div>
+            </div>
+            <div class="magnet-group">
+              <span class="magnet-group-label vehicle-label">車両</span>
+              <div id="paletteVehicle" class="magnet-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ホワイトボード盤面 -->
+        <div class="whiteboard-frame">
+          <div class="whiteboard-scroll" id="whiteboardScroll">
+            <table class="wb-table" id="whiteboardTable">
+              <!-- JSで描画 -->
+            </table>
+          </div>
+          <div class="whiteboard-legend">
+            <span><i class="legend-chip staff"></i> 自社社員</span>
+            <span><i class="legend-chip partner"></i> 協力スタッフ</span>
+            <span><i class="legend-chip vehicle"></i> 車両</span>
+            <span><i class="legend-chip conflict"></i> 重複（ダブルブッキング）</span>
+            <span class="legend-tip">※盤面上の札は別の日・別の現場へそのままドラッグ移動できます。クリックで取り外し、セル余白クリックで一括配置。</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== サブタブ2：工程データ一覧 ===== -->
+      <div id="subtabList" class="subtab-panel">
+        <div class="list-controls">
+          <div class="search-box">
+            <input type="text" id="listSearchInput" placeholder="客先・現場名・工事名・見積番号・協力業者で検索..." />
+          </div>
+          <div class="list-filters">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="listOnlyCurrentMonth" checked />
+              表示月のみ表示
+            </label>
+            <select id="listStatusFilter" class="select-sm">
+              <option value="all">ステータス：すべて</option>
+              <option value="予定">予定</option>
+              <option value="確定">確定</option>
+              <option value="完了">完了</option>
+            </select>
+            <select id="listSortSelect" class="select-sm">
+              <option value="startDate-asc">工期（早い順）</option>
+              <option value="startDate-desc">工期（遅い順）</option>
+              <option value="amount-desc">受注金額（高い順）</option>
+              <option value="client-asc">客先（五十音順）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table" id="projectListTable">
+            <thead>
+              <tr>
+                <th>ステータス</th>
+                <th>客先 / 現場名</th>
+                <th>工事名</th>
+                <th>担当 / 責任者</th>
+                <th class="num">人員</th>
+                <th>工期</th>
+                <th>見積番号</th>
+                <th class="num">受注金額（PC入力）</th>
+                <th>協力業者（PC入力）</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="projectListBody">
+              <!-- JSで描画 -->
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" class="tfoot-label">表示中案件の合計</td>
+                <td class="num" id="listFootHeadcount">0名</td>
+                <td colspan="2"></td>
+                <td class="num tfoot-amount" id="listFootAmount">¥0</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== スマホ入力ビュー ==================== -->
+    <section id="mobileView" class="view-section">
+      <div class="mobile-preview-wrapper">
+        <div class="mobile-preview-guide">
+          <div class="guide-pill">📱 現場スタッフ用スマホ画面プレビュー</div>
+          <p>外出先から片手で現場予定を入力・送信すると、即座に会社PCのホワイトボードと一覧表に反映されます。</p>
+        </div>
+
+        <div class="phone-device">
+          <div class="phone-notch" aria-hidden="true"></div>
+          <div class="phone-screen">
+            <div class="phone-header">
+              <h2>現場予定の登録・確認</h2>
+              <div class="phone-tabs">
+                <button id="mTabForm" class="phone-tab active" data-mtab="form">📝 予定を送信</button>
+                <button id="mTabToday" class="phone-tab" data-mtab="today">📅 配置・現場一覧</button>
+              </div>
+            </div>
+
+            <!-- スマホ：予定入力フォーム -->
+            <div id="mPanelForm" class="phone-panel active">
+              <form id="mobileProjectForm" class="mobile-form">
+                <div class="form-group">
+                  <label for="mClient">客先 <span class="req">必須</span></label>
+                  <input type="text" id="mClient" list="clientDatalist" placeholder="例：青葉建設株式会社" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="mSiteName">現場名 <span class="req">必須</span></label>
+                  <input type="text" id="mSiteName" placeholder="例：青葉駅前オフィスビル 3F" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="mWorkName">工事名 <span class="req">必須</span></label>
+                  <input type="text" id="mWorkName" placeholder="例：空調機更新・ダクト改修工事" required />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="mPic">担当者</label>
+                    <input type="text" id="mPic" list="staffDatalist" placeholder="例：高橋 誠" />
+                  </div>
+                  <div class="form-group">
+                    <label for="mManager">責任者</label>
+                    <input type="text" id="mManager" list="staffDatalist" placeholder="例：佐藤 健一" />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="mHeadcount">人員数</label>
+                    <div class="stepper">
+                      <button type="button" class="stepper-btn" data-step="-1">−</button>
+                      <input type="number" id="mHeadcount" min="1" max="50" value="2" />
+                      <button type="button" class="stepper-btn" data-step="1">＋</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="mStatus">ステータス</label>
+                    <select id="mStatus">
+                      <option value="予定">予定</option>
+                      <option value="確定">確定</option>
+                      <option value="完了">完了</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="mStartDate">工期（開始） <span class="req">必須</span></label>
+                    <input type="date" id="mStartDate" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="mEndDate">工期（終了） <span class="req">必須</span></label>
+                    <input type="date" id="mEndDate" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="mEstimateNo">見積番号</label>
+                  <input type="text" id="mEstimateNo" placeholder="例：EST-2026-0450" />
+                </div>
+
+                <div class="form-group">
+                  <label for="mNotes">備考・連絡事項</label>
+                  <textarea id="mNotes" rows="2" placeholder="搬入経路、鍵の受取場所、夜間作業など"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg">
+                  📤 会社PC（ホワイトボード）へ送信
+                </button>
+              </form>
+            </div>
+
+            <!-- スマホ：今日の配置・現場確認カード -->
+            <div id="mPanelToday" class="phone-panel">
+              <div class="phone-date-bar">
+                <label for="mConfirmDate">確認日：</label>
+                <input type="date" id="mConfirmDate" />
+              </div>
+              <div id="mobileCardsContainer" class="mobile-cards">
+                <!-- JSで描画 -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 入力サジェスト用 datalist -->
+  <datalist id="clientDatalist"></datalist>
+  <datalist id="staffDatalist"></datalist>
+  <datalist id="partnerDatalist"></datalist>
+
+  <!-- ========== モーダル1：案件編集 / PC追加入力 ========== -->
+  <div id="modalProject" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalProjectTitle">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="modalProjectTitle">現場・工程データの編集</h3>
+        <button class="modal-close" data-close-modal="modalProject" aria-label="閉じる">×</button>
+      </div>
+      <form id="pcProjectForm" class="modal-body">
+        <input type="hidden" id="pId" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="pClient">客先 <span class="req">必須</span></label>
+            <input type="text" id="pClient" list="clientDatalist" required />
+          </div>
+          <div class="form-group">
+            <label for="pSiteName">現場名 <span class="req">必須</span></label>
+            <input type="text" id="pSiteName" required />
+          </div>
+          <div class="form-group span-2">
+            <label for="pWorkName">工事名 <span class="req">必須</span></label>
+            <input type="text" id="pWorkName" required />
+          </div>
+          <div class="form-group">
+            <label for="pPic">担当者</label>
+            <input type="text" id="pPic" list="staffDatalist" />
+          </div>
+          <div class="form-group">
+            <label for="pManager">責任者</label>
+            <input type="text" id="pManager" list="staffDatalist" />
+          </div>
+          <div class="form-group">
+            <label for="pHeadcount">必要人員数</label>
+            <input type="number" id="pHeadcount" min="1" max="50" value="2" />
+          </div>
+          <div class="form-group">
+            <label for="pStatus">ステータス</label>
+            <select id="pStatus">
+              <option value="予定">予定</option>
+              <option value="確定">確定</option>
+              <option value="完了">完了</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="pStartDate">工期（開始） <span class="req">必須</span></label>
+            <input type="date" id="pStartDate" required />
+          </div>
+          <div class="form-group">
+            <label for="pEndDate">工期（終了） <span class="req">必須</span></label>
+            <input type="date" id="pEndDate" required />
+          </div>
+          <div class="form-group">
+            <label for="pEstimateNo">見積番号</label>
+            <input type="text" id="pEstimateNo" />
+          </div>
+          <div class="form-group">
+            <label for="pAmount">受注金額（円・PC管理項目）</label>
+            <input type="number" id="pAmount" min="0" step="1000" placeholder="例：1200000" />
+          </div>
+          <div class="form-group span-2">
+            <label for="pPartners">協力業者（カンマ区切り可・PC管理項目）</label>
+            <input type="text" id="pPartners" list="partnerDatalist" placeholder="例：さくら設備工業, ひかり電工" />
+          </div>
+          <div class="form-group span-2">
+            <label for="pNotes">備考</label>
+            <textarea id="pNotes" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteProject" class="btn btn-danger-outline hidden">🗑️ この現場を削除</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" data-close-modal="modalProject">キャンセル</button>
+            <button type="submit" class="btn btn-primary">保存する</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== モーダル2：セル一括配置・工期コピー ========== -->
+  <div id="modalAssign" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalAssignTitle">
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalAssignTitle">人と車の配置</h3>
+          <div id="modalAssignSubtitle" class="modal-subtitle"></div>
+        </div>
+        <button class="modal-close" data-close-modal="modalAssign" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="assign-section">
+          <div class="assign-section-title staff-label">自社社員</div>
+          <div id="assignCheckStaff" class="assign-chip-grid"></div>
+        </div>
+        <div class="assign-section">
+          <div class="assign-section-title partner-label">協力スタッフ</div>
+          <div id="assignCheckPartner" class="assign-chip-grid"></div>
+        </div>
+        <div class="assign-section">
+          <div class="assign-section-title vehicle-label">車両</div>
+          <div id="assignCheckVehicle" class="assign-chip-grid"></div>
+        </div>
+
+        <div class="assign-copy-box">
+          <div class="assign-copy-title">📋 一括コピー（複数日まとめて配置）</div>
+          <div class="assign-copy-actions">
+            <button type="button" id="btnCopyToAllPeriod" class="btn btn-outline btn-sm">
+              工期全日へ一括適用
+            </button>
+            <button type="button" id="btnCopyToWeekdays" class="btn btn-outline btn-sm">
+              工期の平日のみ適用
+            </button>
+            <button type="button" id="btnClearCellAssign" class="btn btn-ghost btn-sm">
+              この日をクリア
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="assign-counter" id="assignCounterText">選択中：人員 0名 / 車両 0台</div>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalAssign">キャンセル</button>
+          <button type="button" id="btnSaveAssign" class="btn btn-primary">この日に配置を保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== モーダル3：磁石札マスタ管理 ========== -->
+  <div id="modalResources" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalResourcesTitle">
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h3 id="modalResourcesTitle">🧲 磁石札（人員・車両）マスタ管理</h3>
+        <button class="modal-close" data-close-modal="modalResources" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="resourceAddForm" class="resource-add-form">
+          <select id="resType" required>
+            <option value="staff">自社社員（青）</option>
+            <option value="partner">協力スタッフ（緑）</option>
+            <option value="vehicle">車両（黄）</option>
+          </select>
+          <input type="text" id="resName" placeholder="札の表示名（例：山田 / 3tユニック）" required maxlength="14" />
+          <input type="text" id="resRole" placeholder="担当・用途（任意）" maxlength="20" />
+          <button type="submit" class="btn btn-primary btn-sm">追加</button>
+        </form>
+        <div id="resourceMasterList" class="resource-master-list"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="hint-text">追加・削除した札はホワイトボードのトレイに即時反映されます。</span>
+        <button type="button" class="btn btn-primary" data-close-modal="modalResources">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== モーダル4：GAS（Googleスプレッドシート）連携設定 ========== -->
+  <div id="modalGas" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalGasTitle">
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h3 id="modalGasTitle">☁️ Googleスプレッドシート（GAS）連携設定</h3>
+        <button class="modal-close" data-close-modal="modalGas" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="gas-desc">
+          維持費0円のGoogle Apps Script（<code>backend/Code.gs</code>）をデプロイしたウェブアプリURLを設定すると、スマホと会社PC間でリアルタイムに工程データとホワイトボード配置を共有できます。<br />
+          ※未設定のままでもブラウザ単体のデモモードで全機能をお試しいただけます。
+        </p>
+        <div class="form-group">
+          <label for="gasUrlInput">GAS ウェブアプリURL</label>
+          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/xxxxx/exec" />
+        </div>
+        <div class="form-group">
+          <label for="gasTokenInput">簡易パスコード（任意・GAS側の設定と一致）</label>
+          <input type="password" id="gasTokenInput" placeholder="例：genba2026" />
+        </div>
+        <div id="gasTestResult" class="gas-test-result hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnGasDisconnect" class="btn btn-ghost btn-sm">デモモードに戻す</button>
+        <div class="modal-footer-right">
+          <button type="button" id="btnGasTest" class="btn btn-outline">接続テスト</button>
+          <button type="button" id="btnGasSave" class="btn btn-primary">保存して同期</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="excel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
