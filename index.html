@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAI | Web制作・予約フォーム・業務自動化ポートフォリオ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --accent-2: #0ea5e9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Noto Sans JP", "Inter", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.75;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      height: 68px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand {
+      font-family: "Inter", sans-serif; font-weight: 800; font-size: 1.15rem;
+      letter-spacing: 0.04em; display: flex; align-items: center; gap: 10px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .nav-links { display: flex; gap: 28px; font-size: 0.92rem; font-weight: 500; color: var(--muted); }
+    .nav-links a:hover { color: var(--accent); }
+    .btn-sm {
+      background: var(--ink); color: #fff; padding: 9px 18px; border-radius: 999px;
+      font-size: 0.86rem; font-weight: 700; transition: 0.2s;
+    }
+    .btn-sm:hover { background: var(--accent); }
+
+    /* Hero */
+    .hero {
+      padding: 84px 0 72px;
+      background:
+        radial-gradient(circle at 12% 20%, rgba(79, 70, 229, 0.09), transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(14, 165, 233, 0.1), transparent 40%),
+        #ffffff;
+      border-bottom: 1px solid var(--line);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 0.82rem; font-weight: 700; padding: 6px 14px; border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(1.85rem, 3.5vw, 2.75rem);
+      font-weight: 900; line-height: 1.32; letter-spacing: -0.02em;
+      max-width: 960px; margin-bottom: 20px;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p {
+      font-size: 1.04rem; color: var(--muted); max-width: 680px; margin-bottom: 34px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4338ca);
+      color: #fff; padding: 14px 28px; border-radius: 12px; font-weight: 700;
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.24); transition: 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-outline {
+      background: #fff; color: var(--ink); border: 1.5px solid var(--line);
+      padding: 14px 26px; border-radius: 12px; font-weight: 700; transition: 0.2s;
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Sections */
+    section { padding: 76px 0; }
+    .sec-head { margin-bottom: 40px; }
+    .sec-kicker {
+      font-family: "Inter", sans-serif; font-size: 0.82rem; font-weight: 800;
+      letter-spacing: 0.14em; color: var(--accent); text-transform: uppercase;
+    }
+    .sec-head h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); font-weight: 900; margin-top: 6px; }
+    .sec-head p { color: var(--muted); margin-top: 8px; }
+
+    /* Demo Grid */
+    .demo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+    .demo-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05); transition: 0.25s;
+    }
+    .demo-card:hover { transform: translateY(-4px); box-shadow: 0 16px 38px rgba(15, 23, 42, 0.09); }
+    .demo-thumb {
+      height: 230px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .demo-thumb.salon {
+      background: url("demos/salon-booking/assets/hero.jpg") center/cover no-repeat;
+    }
+    .demo-thumb.salon::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(42, 33, 27, 0.12), rgba(42, 33, 27, 0.58));
+    }
+    .demo-thumb.saas {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0e7490 100%);
+    }
+    .demo-thumb.consent {
+      background: linear-gradient(135deg, #064e3b 0%, #0f766e 55%, #0284c7 100%);
+    }
+    .demo-thumb.whiteboard {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #b45309 100%);
+    }
+    .thumb-label {
+      position: relative; z-index: 2; color: #fff; text-align: center; padding: 18px 24px;
+    }
+    .thumb-label small {
+      display: inline-block; background: rgba(255,255,255,0.18); backdrop-filter: blur(6px);
+      padding: 4px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; margin-bottom: 10px;
+    }
+    .thumb-label h3 { font-size: 1.45rem; font-weight: 900; letter-spacing: 0.02em; }
+    .demo-body { padding: 26px; flex: 1; display: flex; flex-direction: column; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tag {
+      font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 6px;
+      background: #f1f5f9; color: #334155;
+    }
+    .demo-body h4 { font-size: 1.15rem; font-weight: 800; margin-bottom: 10px; }
+    .demo-body p { font-size: 0.92rem; color: var(--muted); margin-bottom: 18px; }
+    .feat-list { list-style: none; margin-bottom: 24px; font-size: 0.88rem; color: #334155; }
+    .feat-list li { margin: 6px 0; padding-left: 18px; position: relative; }
+    .feat-list li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 900; }
+    .demo-cta {
+      margin-top: auto; display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+      background: var(--ink); color: #fff; padding: 13px 20px; border-radius: 12px;
+      font-weight: 700; font-size: 0.92rem; transition: 0.2s;
+    }
+    .demo-cta:hover { background: var(--accent); }
+
+    /* Services */
+    .service-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .service-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 26px;
+    }
+    .service-icon {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft);
+      color: var(--accent); display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem; font-weight: 800; margin-bottom: 16px;
+    }
+    .service-card h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 8px; }
+    .service-card p { font-size: 0.9rem; color: var(--muted); margin-bottom: 14px; }
+    .price-hint { font-size: 0.86rem; font-weight: 700; color: var(--accent); }
+
+    /* Skills */
+    .skills-box {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 30px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+    }
+    .skill-col h4 { font-size: 0.92rem; font-weight: 800; margin-bottom: 10px; color: var(--accent); }
+    .skill-col ul { list-style: none; font-size: 0.88rem; color: var(--muted); }
+    .skill-col li { margin: 5px 0; }
+
+    footer {
+      background: #0f172a; color: #cbd5e1; padding: 42px 0; text-align: center; font-size: 0.88rem;
+    }
+    footer strong { color: #fff; }
+
+    @media (max-width: 860px) {
+      .demo-grid, .service-grid, .skills-box { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .hero { padding: 56px 0 48px; }
+      section { padding: 52px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <div class="brand"><span class="brand-dot"></span>KAI Web &amp; Automation</div>
+      <nav class="nav-links">
+        <a href="#demos">制作デモ</a>
+        <a href="#services">対応業務・料金目安</a>
+        <a href="#skills">技術スタック</a>
+      </nav>
+      <a class="btn-sm" href="#demos">動くデモを見る</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="badge">Web制作 × 予約フォーム × 業務自動化</div>
+        <h1>見た目の美しさと、<span>すぐ使える仕組み</span>を<br />スピード実装します。</h1>
+        <p>
+          店舗・個人事業主向けの公式ホームページ、スマホ対応のWeb予約フォーム（Googleカレンダー・自動返信メール連携）、
+          企業向けランディングページ（LP）から電子同意書PDF・現場工程ホワイトボードまで、維持費0円構成で一気通貫制作します。
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="#demos">実際に動く4つのデモを見る</a>
+          <a class="btn-outline" href="#services">対応メニューを見る</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="demos">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">Interactive Works</div>
+          <h2>実際に操作できる制作デモ</h2>
+          <p>予約フォームの選択や見積もり計算、入力チェックまでブラウザ上でそのままお試しいただけます。</p>
+        </div>
+        <div class="demo-grid">
+          <article class="demo-card">
+            <div class="demo-thumb salon">
+              <div class="thumb-label">
+                <small>DEMO 01 / 店舗HP＋Web予約フォーム</small>
+                <h3>LUMIÈRE Private Salon</h3>
+              </div>
+            </div>
+            <div class="demo-body">
+              <div class="tags">
+                <span class="tag">HTML / CSS / JS</span>
+                <span class="tag">Web予約フォーム</span>
+                <span class="tag">GAS / カレンダー連携設計</span>
+                <span class="tag">スマホ最適化</span>
+              </div>
+              <h4>美容・リラクゼーションサロン公式HP＆予約フォーム</h4>
+              <p>
+                上品な空間イメージを活かしつつ、迷わず予約完了できる動線を設計。メニューごとの所要時間・料金の自動集計や、
+                日付×時間枠の空き状況選択、予約番号発行＋Googleカレンダー追加まで実装しています。
+              </p>
+              <ul class="feat-list">
+                <li>メニュー複数選択による合計金額・所要時間の自動計算</li>
+                <li>日付＆時間スロットのインタラクティブ選択UI</li>
+                <li>入力バリデーション＋予約完了モーダル＆カレンダー登録リンク</li>
+              </ul>
+              <a class="demo-cta" href="demos/salon-booking/index.html">デモ①を開いて予約を試す →</a>
+            </div>
+          </article>
+
+          <article class="demo-card">
+            <div class="demo-thumb saas">
+              <div class="thumb-label">
+                <small>DEMO 02 / 企業LP＋見積もり＆問い合わせ</small>
+                <h3>FlowDesk AI</h3>
+              </div>
+            </div>
+            <div class="demo-body">
+              <div class="tags">
+                <span class="tag">BtoB LPデザイン</span>
+                <span class="tag">削減時間シミュレーター</span>
+                <span class="tag">問い合わせフォーム</span>
+                <span class="tag">レスポンシブ</span>
+              </div>
+              <h4>法人向け業務自動化サービスLP＆お問い合わせフォーム</h4>
+              <p>
+                成果につながるBtoBランディングページの王道構成（課題提起・導入効果KPI・機能紹介・料金比較・FAQ）に加え、
+                スライダーで月間削減コストを試算できるシミュレーターとバリデーション付きフォームを実装しました。
+              </p>
+              <ul class="feat-list">
+                <li>社員数・業務量に応じたリアルタイム削減時間＆コスト試算</li>
+                <li>アコーディオンFAQ・料金プラン切替（月額／年額）</li>
+                <li>必須項目チェック＆送信完了後の自動返信メールプレビュー</li>
+              </ul>
+              <a class="demo-cta" href="demos/business-lp/index.html">デモ②を開いてフォームを試す →</a>
+            </div>
+          </article>
+
+          <article class="demo-card">
+            <div class="demo-thumb consent">
+              <div class="thumb-label">
+                <small>DEMO 03 / 電子同意書・手書き署名PDF</small>
+                <h3>維持費0円 電子同意書システム</h3>
+              </div>
+            </div>
+            <div class="demo-body">
+              <div class="tags">
+                <span class="tag">Canvas手書き署名</span>
+                <span class="tag">A4控えPDF自動生成</span>
+                <span class="tag">GAS / Gmail連携</span>
+                <span class="tag">スマホ対応</span>
+              </div>
+              <h4>URL送付で完結するWeb電子同意書＆A4控えPDF自動送付</h4>
+              <p>
+                管理画面から案件別の専用署名URLを発行し、相手はアプリ不要でスマホから規約確認・手書きサインを送信。
+                GAS連携によりA4・1枚の控えPDF自動生成とGmail自動送付まで維持費0円で運用できる業務ツールです。
+              </p>
+              <ul class="feat-list">
+                <li>管理画面での専用URL＆案内文ワンクリック発行・二重署名ガード</li>
+                <li>スマホ・PC両対応のCanvas手書き署名＆同意チェックUI</li>
+                <li>デモモード単体で署名〜A4控えPDFプレビュー印刷まで即体験可</li>
+              </ul>
+              <a class="demo-cta" href="demos/consent-pdf/index.html?demo=1">デモ③を開いて署名を試す →</a>
+            </div>
+          </article>
+
+          <article class="demo-card">
+            <div class="demo-thumb whiteboard">
+              <div class="thumb-label">
+                <small>DEMO 04 / 現場工程ホワイトボードDX</small>
+                <h3>予定入力 × 磁石札配置 × Excel出力</h3>
+              </div>
+            </div>
+            <div class="demo-body">
+              <div class="tags">
+                <span class="tag">スマホ現場入力</span>
+                <span class="tag">磁石札ドラッグ配置</span>
+                <span class="tag">Excel (.xlsx) 出力</span>
+                <span class="tag">GAS同期設計</span>
+              </div>
+              <h4>施工・建設業向け 現場工程ホワイトボード＆人員・車両配置管理</h4>
+              <p>
+                外出先からスマホで現場予定を登録し、会社PC側では壁掛けホワイトボードの「人と車の磁石札」感覚で
+                月間工程表へドラッグ＆ドロップ配置。重複アラートや2シート入りExcel工程表のワンクリック出力も備えています。
+              </p>
+              <ul class="feat-list">
+                <li>スマホ入力ビュー / PCホワイトボード管理ビューのリアルタイム切替</li>
+                <li>社員・協力業者・車両の磁石札D&amp;D配置＋ダブルブッキング自動警告</li>
+                <li>「工程データ一覧」「月間工程表」の書式付きExcel(.xlsx)一発出力</li>
+              </ul>
+              <a class="demo-cta" href="demos/site-whiteboard/index.html">デモ④を開いて工程表を試す →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" style="background:#ffffff; border-top:1px solid var(--line); border-bottom:1px solid var(--line);">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">Services</div>
+          <h2>対応できるお仕事と料金目安</h2>
+          <p>ご予算・納期に合わせて柔軟にご提案いたします。小規模なフォーム追加や既存サイトの修正も歓迎です。</p>
+        </div>
+        <div class="service-grid">
+          <div class="service-card">
+            <div class="service-icon">01</div>
+            <h3>店舗・個人向けHP制作</h3>
+            <p>スマホ完全対応・高速表示のホームページをデザインからコーディングまで一貫制作。公開設定までサポートします。</p>
+            <div class="price-hint">目安：20,000円〜 / 納期3〜7日</div>
+          </div>
+          <div class="service-card">
+            <div class="service-icon">02</div>
+            <h3>予約・問い合わせフォーム構築</h3>
+            <p>Googleフォーム・GAS・スプレッドシート連携により、維持費ゼロで自動返信メールやカレンダー登録が動く仕組みを作ります。</p>
+            <div class="price-hint">目安：10,000円〜 / 納期2〜5日</div>
+          </div>
+          <div class="service-card">
+            <div class="service-icon">03</div>
+            <h3>LP制作・業務自動化ツール</h3>
+            <p>集客用ランディングページの実装や、Python / GASを使ったExcel・スプレッドシート集計の自動化に対応します。</p>
+            <div class="price-hint">目安：15,000円〜 / 納期3〜7日</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="skills">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">Tech Stack</div>
+          <h2>使用技術・対応範囲</h2>
+        </div>
+        <div class="skills-box">
+          <div class="skill-col">
+            <h4>Frontend / Web</h4>
+            <ul>
+              <li>HTML5 / CSS3（レスポンシブ）</li>
+              <li>JavaScript（UI / フォーム実装）</li>
+              <li>静的サイト公開（GitHub Pages / Netlify）</li>
+            </ul>
+          </div>
+          <div class="skill-col">
+            <h4>Form &amp; Google連携</h4>
+            <ul>
+              <li>Google Apps Script（GAS）</li>
+              <li>Googleフォーム自動返信・通知</li>
+              <li>Googleカレンダー・スプレッドシート連携</li>
+            </ul>
+          </div>
+          <div class="skill-col">
+            <h4>Automation / AI</h4>
+            <ul>
+              <li>Python（Excel / CSV / PDF自動化）</li>
+              <li>Gemini API / Discord Bot連携</li>
+              <li>Playwright Webデータ収集</li>
+            </ul>
+          </div>
+          <div class="skill-col">
+            <h4>Workflow</h4>
+            <ul>
+              <li>要件整理・ワイヤーフレーム提案</li>
+              <li>テストURLでの事前動作確認</li>
+              <li>納品後の軽微な文言・画像修正対応</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><strong>KAI Web &amp; Automation</strong> — Portfolio Showcase</p>
+      <p style="margin-top:6px; font-size:0.8rem; color:#94a3b8;">※本ページのデモサイトはポートフォリオ用の架空店舗・架空サービスです。</p>
+    </div>
+  </footer>
+</body>
+</html>
