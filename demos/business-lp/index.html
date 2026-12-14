@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowDesk AI | 業務自動化クラウドサービス LP＆お問い合わせ（制作デモ）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --cyan: #06b6d4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Noto Sans JP", "Inter", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.75;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 22px; }
+
+    .demo-ribbon {
+      background: #0f172a; color: #e2e8f0; font-size: 0.78rem;
+      padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .demo-ribbon a { color: #67e8f9; font-weight: 700; text-decoration: underline; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; }
+    .logo {
+      font-family: "Inter", sans-serif; font-weight: 800; font-size: 1.2rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .logo-mark {
+      width: 26px; height: 26px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--cyan));
+      display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 0.85rem;
+    }
+    .nav-links { display: flex; gap: 26px; font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--primary); }
+    .nav-cta {
+      background: var(--primary); color: #fff; padding: 10px 20px; border-radius: 10px;
+      font-size: 0.86rem; font-weight: 700;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 58%, #0e7490 100%);
+      color: #fff; padding: 86px 0 76px;
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: center; }
+    .pill {
+      display: inline-block; background: rgba(6, 182, 212, 0.2); border: 1px solid rgba(103, 232, 249, 0.45);
+      color: #67e8f9; font-size: 0.8rem; font-weight: 700; padding: 5px 14px; border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .hero h1 { font-size: clamp(1.75rem, 3.1vw, 2.45rem); font-weight: 900; line-height: 1.35; margin-bottom: 18px; }
+    .hero p { color: #cbd5e1; font-size: 0.98rem; margin-bottom: 28px; }
+    .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-w {
+      background: #fff; color: #0f172a; padding: 14px 26px; border-radius: 12px; font-weight: 800;
+    }
+    .btn-ghost {
+      border: 1.5px solid rgba(255,255,255,0.4); color: #fff; padding: 14px 24px; border-radius: 12px; font-weight: 700;
+    }
+
+    /* Hero Dashboard Card */
+    .kpi-panel {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px; padding: 24px; backdrop-filter: blur(8px);
+    }
+    .kpi-panel h3 { font-size: 0.9rem; color: #93c5fd; margin-bottom: 16px; }
+    .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .kpi-card {
+      background: rgba(15, 23, 42, 0.55); border-radius: 12px; padding: 16px;
+    }
+    .kpi-card small { color: #94a3b8; font-size: 0.76rem; display: block; }
+    .kpi-card strong { font-family: "Inter", sans-serif; font-size: 1.65rem; color: #fff; display: block; line-height: 1.25; margin-top: 4px; }
+    .kpi-card span { color: #38bdf8; font-size: 0.78rem; font-weight: 700; display: block; margin-top: 4px; }
+
+    section { padding: 74px 0; }
+    .sec-head { text-align: center; margin-bottom: 42px; }
+    .sec-head small {
+      font-family: "Inter", sans-serif; color: var(--primary); font-weight: 800;
+      letter-spacing: 0.14em; font-size: 0.8rem; text-transform: uppercase;
+    }
+    .sec-head h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); font-weight: 900; margin-top: 6px; }
+
+    .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .feat-card {
+      background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 26px;
+    }
+    .feat-card .num { font-family: "Inter", sans-serif; font-weight: 800; color: var(--primary); font-size: 0.9rem; }
+    .feat-card h3 { font-size: 1.08rem; font-weight: 800; margin: 8px 0 10px; }
+    .feat-card p { font-size: 0.9rem; color: var(--muted); }
+
+    /* Simulator */
+    .sim-box {
+      background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 34px;
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+    }
+    .slider-group { margin-bottom: 22px; }
+    .slider-label { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .sim-result {
+      background: linear-gradient(135deg, #eff6ff, #ecfeff); border: 1px solid #bfdbfe;
+      border-radius: 16px; padding: 26px; text-align: center;
+    }
+    .sim-result small { color: var(--muted); font-weight: 700; }
+    .sim-big { font-family: "Inter", sans-serif; font-size: 2.3rem; font-weight: 800; color: var(--primary-dark); margin: 6px 0; }
+    .sim-sub { font-size: 0.92rem; color: #0f766e; font-weight: 700; }
+
+    /* Pricing */
+    .price-toggle { display: flex; justify-content: center; gap: 8px; margin-bottom: 28px; }
+    .toggle-btn {
+      border: 1.5px solid var(--line); background: #fff; padding: 8px 18px; border-radius: 999px;
+      font-weight: 700; cursor: pointer; font-family: inherit; font-size: 0.86rem;
+    }
+    .toggle-btn.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .price-card {
+      background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 28px;
+      display: flex; flex-direction: column;
+    }
+    .price-card.pop { border-color: var(--primary); box-shadow: 0 14px 34px rgba(37, 99, 235, 0.12); }
+    .pop-badge {
+      align-self: flex-start; background: #dbeafe; color: var(--primary-dark);
+      font-size: 0.74rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .price-val { font-family: "Inter", sans-serif; font-size: 2rem; font-weight: 800; margin: 10px 0 14px; }
+    .price-val span { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .price-list { list-style: none; font-size: 0.88rem; color: var(--muted); margin-bottom: 22px; }
+    .price-list li { margin: 7px 0; }
+
+    /* FAQ */
+    .faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .faq-item { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .faq-q {
+      width: 100%; text-align: left; background: none; border: none; padding: 18px 20px;
+      font-family: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .faq-a { padding: 0 20px 18px; font-size: 0.9rem; color: var(--muted); display: none; }
+    .faq-item.open .faq-a { display: block; }
+
+    /* Contact Form */
+    .contact-wrap {
+      max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid var(--line);
+      border-radius: 20px; padding: 36px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+    }
+    .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .f-group { margin-bottom: 14px; }
+    .f-group label { display: block; font-size: 0.86rem; font-weight: 700; margin-bottom: 6px; }
+    .f-group input, .f-group select, .f-group textarea {
+      width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 14px;
+      font-family: inherit; font-size: 0.92rem;
+    }
+    .f-group input:focus, .f-group select:focus, .f-group textarea:focus { outline: none; border-color: var(--primary); }
+    .err { color: #dc2626; font-size: 0.78rem; margin-top: 4px; display: none; }
+    .btn-submit {
+      width: 100%; background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; border: none; padding: 15px; border-radius: 12px; font-size: 0.98rem;
+      font-weight: 800; cursor: pointer; font-family: inherit;
+    }
+    .done-box {
+      display: none; background: #ecfdf5; border: 1.5px solid #34d399; border-radius: 14px;
+      padding: 22px; margin-top: 18px; color: #065f46; font-size: 0.9rem;
+    }
+
+    footer { background: #0f172a; color: #94a3b8; text-align: center; padding: 34px 20px; font-size: 0.84rem; }
+
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+      .hero-grid, .feat-grid, .sim-box, .price-grid, .f-row { grid-template-columns: 1fr; }
+      .contact-wrap { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-ribbon">
+    <span>制作デモ②：法人向け高品質LP＋リアルタイム試算＆お問い合わせフォーム</span>
+    <a href="../../index.html">← ポートフォリオ一覧へ戻る</a>
+  </div>
+
+  <header>
+    <div class="container nav-inner">
+      <div class="logo"><span class="logo-mark">F</span>FlowDesk AI</div>
+      <nav class="nav-links">
+        <a href="#features">機能</a>
+        <a href="#simulator">削減試算</a>
+        <a href="#pricing">料金</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="nav-cta" href="#contact">無料資料請求</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="pill">BtoB バックオフィス自動化クラウド</span>
+        <h1>毎月の集計・転記を、<br />ワンクリックで終わらせる。</h1>
+        <p>
+          スプレッドシート・請求書・問い合わせ対応をAIと自動化ワークフローで統合。
+          専任エンジニアがいなくても、導入初週からチームの定型業務を最大75%削減します。
+        </p>
+        <div class="hero-btns">
+          <a class="btn-w" href="#contact">無料で資料・デモを依頼する</a>
+          <a class="btn-ghost" href="#simulator">削減コストを試算する</a>
+        </div>
+      </div>
+      <div class="kpi-panel">
+        <h3>導入企業の実績サマリー（サンプルKPI）</h3>
+        <div class="kpi-row">
+          <div class="kpi-card"><small>月間作業時間の削減</small><strong>-74%</strong><span>平均 42時間/月</span></div>
+          <div class="kpi-card"><small>転記・集計ミス発生率</small><strong>0.0%</strong><span>自動検証ルール適用</span></div>
+        </div>
+        <div class="kpi-card">
+          <small>最短導入スピード</small>
+          <strong>3営業日〜</strong>
+          <span>既存のExcel・Google Workspaceとそのまま連携</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="container">
+      <div class="sec-head">
+        <small>FEATURES</small>
+        <h2>現場の「手作業」をなくす3つの柱</h2>
+      </div>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="num">01 / AUTO AGGREGATION</div>
+          <h3>複数CSV・Excelの一括統合</h3>
+          <p>店舗や担当者ごとに届くバラバラのファイルを自動整形・集計し、1クリックで月次レポートを生成します。</p>
+        </div>
+        <div class="feat-card">
+          <div class="num">02 / FORM &amp; NOTIFY</div>
+          <h3>フォーム回答の自動振り分け</h3>
+          <p>問い合わせや予約内容をAIが自動分類し、担当者へのチャット通知とお客様への一次返信を即時実行します。</p>
+        </div>
+        <div class="feat-card">
+          <div class="num">03 / ZERO INSTALL</div>
+          <h3>ブラウザ完結・権限管理</h3>
+          <p>専用ソフトのインストール不要。Googleアカウントや既存チャットツールと安全に連携して運用できます。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="simulator" style="background:#ffffff; border-top:1px solid var(--line); border-bottom:1px solid var(--line);">
+    <div class="container">
+      <div class="sec-head">
+        <small>ROI SIMULATOR</small>
+        <h2>導入による削減コストをリアルタイム試算</h2>
+      </div>
+      <div class="sim-box">
+        <div>
+          <div class="slider-group">
+            <div class="slider-label"><span>対象スタッフ人数</span><span id="lblStaff">5名</span></div>
+            <input type="range" id="rngStaff" min="1" max="30" value="5" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>1人あたりの週次定型作業</span><span id="lblHours">4時間 / 週</span></div>
+            <input type="range" id="rngHours" min="1" max="15" value="4" />
+          </div>
+          <p style="font-size:0.84rem; color:var(--muted);">※時給換算2,500円・自動化による削減率70%で自動算出しています。</p>
+        </div>
+        <div class="sim-result">
+          <small>月間の削減見込み時間</small>
+          <div class="sim-big" id="resHours">56時間 / 月</div>
+          <div class="sim-sub" id="resCost">年間コスト削減目安：約168万円</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="container">
+      <div class="sec-head">
+        <small>PRICING</small>
+        <h2>シンプルな料金プラン</h2>
+      </div>
+      <div class="price-toggle">
+        <button type="button" class="toggle-btn active" id="btnMonthly">月額払い</button>
+        <button type="button" class="toggle-btn" id="btnYearly">年額払い（20%OFF）</button>
+      </div>
+      <div class="price-grid">
+        <div class="price-card">
+          <h3>Starter</h3>
+          <div class="price-val" data-m="15000" data-y="12000">¥15,000<span> / 月</span></div>
+          <ul class="price-list">
+            <li>・ワークフロー 3本まで</li>
+            <li>・スプレッドシート / フォーム連携</li>
+            <li>・メールサポート</li>
+          </ul>
+          <a class="nav-cta" style="text-align:center;" href="#contact">問い合わせる</a>
+        </div>
+        <div class="price-card pop">
+          <span class="pop-badge">一番人気</span>
+          <h3>Business</h3>
+          <div class="price-val" data-m="38000" data-y="30400">¥38,000<span> / 月</span></div>
+          <ul class="price-list">
+            <li>・ワークフロー無制限</li>
+            <li>・AI要約・自動分類連携</li>
+            <li>・Slack / Discord / Teams通知</li>
+          </ul>
+          <a class="nav-cta" style="text-align:center;" href="#contact">無料デモを申し込む</a>
+        </div>
+        <div class="price-card">
+          <h3>Enterprise</h3>
+          <div class="price-val" data-m="98000" data-y="78400">¥98,000<span> / 月</span></div>
+          <ul class="price-list">
+            <li>・専任エンジニアによるカスタム設計</li>
+            <li>・社内既存システムAPI連携</li>
+            <li>・SLA保証・セキュリティ監査対応</li>
+          </ul>
+          <a class="nav-cta" style="text-align:center;" href="#contact">個別相談する</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" style="background:#ffffff; border-top:1px solid var(--line); border-bottom:1px solid var(--line);">
+    <div class="container">
+      <div class="sec-head">
+        <small>FAQ</small>
+        <h2>よくあるご質問</h2>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item open">
+          <button type="button" class="faq-q">プログラミングの知識がなくても運用できますか？<span>＋</span></button>
+          <div class="faq-a">はい。初期設定と自動化ルール構築までサポートするため、普段通りスプレッドシートやフォームを使うだけで運用できます。</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">最短どれくらいで導入できますか？<span>＋</span></button>
+          <div class="faq-a">標準プランであればヒアリングから最短3営業日で稼働開始できます。</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">まずは1業務だけのスモールスタートは可能ですか？<span>＋</span></button>
+          <div class="faq-a">可能です。請求書作成や問い合わせ通知など、もっとも効果の大きい1業務から導入される企業様が多数です。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="container">
+      <div class="sec-head">
+        <small>CONTACT</small>
+        <h2>無料資料請求・お問い合わせ</h2>
+      </div>
+      <form class="contact-wrap" id="contactForm" novalidate>
+        <div class="f-row">
+          <div class="f-group">
+            <label>会社名・屋号 *</label>
+            <input type="text" id="cCompany" placeholder="株式会社サンプル" required />
+            <div class="err" id="eCompany">会社名・屋号を入力してください。</div>
+          </div>
+          <div class="f-group">
+            <label>ご担当者様氏名 *</label>
+            <input type="text" id="cName" placeholder="佐藤 健太" required />
+            <div class="err" id="eName">お名前を入力してください。</div>
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="f-group">
+            <label>メールアドレス *</label>
+            <input type="email" id="cEmail" placeholder="name@example.com" required />
+            <div class="err" id="eEmail">正しいメールアドレスを入力してください。</div>
+          </div>
+          <div class="f-group">
+            <label>ご検討中のプラン</label>
+            <select id="cPlan">
+              <option value="Starter">Starter（月額15,000円〜）</option>
+              <option value="Business" selected>Business（一番人気）</option>
+              <option value="Enterprise">Enterprise（個別カスタム）</option>
+            </select>
+          </div>
+        </div>
+        <div class="f-group">
+          <label>ご相談内容 *</label>
+          <textarea id="cMsg" rows="4" placeholder="自動化したい業務やご希望の納期などをご記入ください。"></textarea>
+          <div class="err" id="eMsg">ご相談内容を入力してください。</div>
+        </div>
+        <button type="submit" class="btn-submit">この内容で送信する（デモ動作）</button>
+        <div class="done-box" id="doneBox"></div>
+      </form>
+    </div>
+  </section>
+
+  <footer>
+    <p>FlowDesk AI — BtoB Landing Page Portfolio Demo by KAI</p>
+  </footer>
+
+  <script>
+    // Simulator
+    const rngStaff = document.getElementById("rngStaff");
+    const rngHours = document.getElementById("rngHours");
+    function updateSim() {
+      const s = Number(rngStaff.value);
+      const h = Number(rngHours.value);
+      document.getElementById("lblStaff").textContent = `${s}名`;
+      document.getElementById("lblHours").textContent = `${h}時間 / 週`;
+      const savedMonth = Math.round(s * h * 4 * 0.7);
+      const savedYearMan = Math.round((savedMonth * 12 * 2500) / 10000);
+      document.getElementById("resHours").textContent = `${savedMonth}時間 / 月`;
+      document.getElementById("resCost").textContent = `年間コスト削減目安：約${savedYearMan.toLocaleString()}万円`;
+    }
+    rngStaff.addEventListener("input", updateSim);
+    rngHours.addEventListener("input", updateSim);
+    updateSim();
+
+    // Pricing toggle
+    const btnM = document.getElementById("btnMonthly");
+    const btnY = document.getElementById("btnYearly");
+    function setBilling(mode) {
+      btnM.classList.toggle("active", mode === "m");
+      btnY.classList.toggle("active", mode === "y");
+      document.querySelectorAll(".price-val").forEach(el => {
+        const val = Number(el.dataset[mode]);
+        el.innerHTML = `¥${val.toLocaleString()}<span> / 月</span>`;
+      });
+    }
+    btnM.addEventListener("click", () => setBilling("m"));
+    btnY.addEventListener("click", () => setBilling("y"));
+
+    // FAQ accordion
+    document.querySelectorAll(".faq-q").forEach(btn => {
+      btn.addEventListener("click", () => btn.parentElement.classList.toggle("open"));
+    });
+
+    // Contact form validation & auto-reply preview
+    document.getElementById("contactForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const comp = document.getElementById("cCompany").value.trim();
+      const name = document.getElementById("cName").value.trim();
+      const email = document.getElementById("cEmail").value.trim();
+      const plan = document.getElementById("cPlan").value;
+      const msg = document.getElementById("cMsg").value.trim();
+      let ok = true;
+      document.getElementById("eCompany").style.display = comp ? "none" : "block";
+      if (!comp) ok = false;
+      document.getElementById("eName").style.display = name ? "none" : "block";
+      if (!name) ok = false;
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      document.getElementById("eEmail").style.display = emailOk ? "none" : "block";
+      if (!emailOk) ok = false;
+      document.getElementById("eMsg").style.display = msg ? "none" : "block";
+      if (!msg) ok = false;
+      if (!ok) return;
+
+      const box = document.getElementById("doneBox");
+      box.style.display = "block";
+      box.innerHTML = `
+        <strong>送信完了（デモ動作）</strong><br />
+        ${comp} ${name} 様（${email}）宛に、<strong>${plan}</strong> プランの資料ダウンロードURL付き自動返信メールを送信する想定です。<br />
+        実案件ではGoogleスプレッドシートへの自動記録＋Slack/Discord通知まで組み込み可能です。
+      `;
+    });
+  </script>
+</body>
+</html>
